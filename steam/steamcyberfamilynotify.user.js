@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Steam Cyber Family Nofify
 // @namespace    https://github.com/sffxzzp
-// @version      0.84
+// @version      0.85
 // @description  show recent purchase of your steam cyber family (will exclude what you already have)
 // @author       sffxzzp
 // @match        *://*/*
@@ -341,18 +341,21 @@
                 const link = node.querySelector("a[href*='/app/']");
                 if (!link) { return; }
                 const appid = Number((link.href.match(/app\/(\d+)/) || [])[1]);
-                if (owned.has(appid)) { node.style.background = 'linear-gradient(to right, #47bfff 5%, #1a44c2 60%)'; }
+                if (owned.has(appid)) { node.setAttribute('data-scfn-owned', ''); }
+                else { node.removeAttribute('data-scfn-owned'); }
             });
         };
 
-        var wishlist = function (attempt = 0) {
-            if (!document.querySelector('section > div:last-child div[data-index]')) {
-                if (attempt < 30) { setTimeout(() => { wishlist(attempt + 1); }, 1000); }
-                return;
-            }
-            const root = document.querySelector('section > div:last-child');
-            new MutationObserver(() => { updateWishlist(); }).observe(root, { childList: true, subtree: true, characterData: true });
-            updateWishlist();
+        var wishlist = function () {
+            setTimeout(() => {
+                if (unsafeWindow.SSR && unsafeWindow.SSR.reactRoot && unsafeWindow.SSR.reactRoot._internalRoot) { initWishlist(); } else { wishlist(); }
+            }, 200);
+        };
+
+        var initWishlist = function () {
+            GM_addStyle('[data-scfn-owned] { background: linear-gradient(to right, #47bfff 5%, #1a44c2 60%) !important; }');
+            const wishlistDiv = document.querySelector('section > div:last-child');
+            new MutationObserver(() => { updateWishlist(); }).observe(wishlistDiv, { childList: true, subtree: true, characterData: true });
         };
 
         var menuItem = function (label, handler) {
